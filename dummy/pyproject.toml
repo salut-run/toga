@@ -120,6 +120,9 @@ disabled = "toga_dummy.plugins.image_formats.DisabledImageConverter"
 [tool.setuptools_scm]
 root = ".."
 
+[tool.setuptools.package-data]
+toga_dummy = ["resources/*.png"]
+
 [tool.setuptools_dynamic_dependencies]
 dependencies = [
     "pillow >= 9.2.0",

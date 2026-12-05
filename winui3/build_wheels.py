@@ -63,6 +63,10 @@ def main():
     }
     for package in ("core", "dummy", "travertino"):
         build_wheel(revision, package, output, env)
+    with ZipFile(output / f"toga_dummy-{version}-py3-none-any.whl") as archive:
+        for resource in ("sample.png", "screenshot.png", "toga.png"):
+            archive.getinfo(f"toga_dummy/resources/{resource}")
+
     for tag, runtime in (("win_amd64", "win-x64"), ("win_arm64", "win-arm64")):
         build_wheel(revision, "winui3", output, env, (tag, runtime))
         wheel = output / f"toga_winui3-{version}-py3-none-{tag}.whl"

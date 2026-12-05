@@ -1,8 +1,11 @@
+import os
 import sys
 from pathlib import Path
 
 import pytest
 from textual.app import App as TextualApp
+
+import toga
 
 from .probe import BaseProbe
 
@@ -21,46 +24,88 @@ class AppProbe(BaseProbe):
     supports_psutil = True
     beep_delay = 0.1
 
+    @classmethod
+    def test_context(cls):
+        """Establish the context required to safely run test code on the app's event
+        loop.
+        """
+        return toga.App.app._impl.native._context()
+
     def __init__(self, app):
         super().__init__()
         self.app = app
         assert isinstance(self.app._impl.native, TextualApp)
 
     @property
+    def _win32_app_dir(self):
+        base_dir = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData/Local"))
+        return base_dir / AUTHOR / FORMAL_NAME
+
+    @property
     def config_path(self):
         if sys.platform == "darwin":
-            return Path.home() / f"Library/Preferences/{APP_ID}"
+            return Path.home() / f"Library/Application Support/{APP_ID}/Config"
         elif sys.platform == "win32":
-            return Path.home() / f"AppData/Local/{AUTHOR}/{FORMAL_NAME}/Config"
+            return self._win32_app_dir / "Config"
         else:
-            return Path.home() / f".config/{APP_NAME}"
+            return (
+                Path(os.environ.get("XDG_CONFIG_HOME") or (Path.home() / ".config"))
+                / APP_NAME
+            )
 
     @property
     def data_path(self):
         if sys.platform == "darwin":
-            return Path.home() / f"Library/Application Support/{APP_ID}"
+            return Path.home() / f"Library/Application Support/{APP_ID}/Data"
         elif sys.platform == "win32":
-            return Path.home() / f"AppData/Local/{AUTHOR}/{FORMAL_NAME}/Data"
+            return self._win32_app_dir / "Data"
         else:
-            return Path.home() / f".local/share/{APP_NAME}"
+            return (
+                Path(os.environ.get("XDG_DATA_HOME") or (Path.home() / ".local/share"))
+                / APP_NAME
+            )
 
     @property
     def cache_path(self):
         if sys.platform == "darwin":
             return Path.home() / f"Library/Caches/{APP_ID}"
         elif sys.platform == "win32":
-            return Path.home() / f"AppData/Local/{AUTHOR}/{FORMAL_NAME}/Cache"
+            return self._win32_app_dir / "Cache"
         else:
-            return Path.home() / f".cache/{APP_NAME}"
+            return (
+                Path(os.environ.get("XDG_CACHE_HOME") or (Path.home() / ".cache"))
+                / APP_NAME
+            )
 
     @property
     def logs_path(self):
         if sys.platform == "darwin":
             return Path.home() / f"Library/Logs/{APP_ID}"
         elif sys.platform == "win32":
-            return Path.home() / f"AppData/Local/{AUTHOR}/{FORMAL_NAME}/Logs"
+            return self._win32_app_dir / "Logs"
         else:
-            return Path.home() / f".local/state/{APP_NAME}/log"
+            return (
+                Path(os.environ.get("XDG_STATE_HOME") or (Path.home() / ".local/state"))
+                / APP_NAME
+                / "log"
+            )
+
+    # The CI environment resolves user-space folders to the default names.
+    @property
+    def desktop_path(self):
+        return Path.home() / "Desktop"
+
+    @property
+    def documents_path(self):
+        return Path.home() / "Documents"
+
+    @property
+    def downloads_path(self):
+        return Path.home() / "Downloads"
+
+    @property
+    def pictures_path(self):
+        return Path.home() / "Pictures"
 
     async def assert_event_loop(self):
         pytest.skip("Event loop assertions are not implemented on Textual.")

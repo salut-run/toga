@@ -93,11 +93,14 @@ class DetailedListProbe(SimpleProbe):
 
     @property
     def max_scroll_position(self):
+        return self.scroll_limit - self.native.ClientSize.Height / self.scale_factor
+
+    @property
+    def scroll_limit(self):
         top = self._row_rect(0).top
         bottom = self._row_rect(self.row_count - 1).bottom
         document_height = bottom - top
-
-        return (document_height - self.native.ClientSize.Height) / self.scale_factor
+        return document_height / self.scale_factor
 
     @property
     def scroll_position(self):
@@ -236,7 +239,7 @@ class DetailedListProbe(SimpleProbe):
 
             return_value = SendInput(1, modifier_inputs, sizeof(ws.INPUT))
             if return_value != 1:
-                raise Exception(
+                raise ValueError(
                     "SendInput failed. Type: Keyboard, Keys: VK_CONTROL (down)."
                 )
             await asyncio.sleep(0.05)
@@ -251,7 +254,7 @@ class DetailedListProbe(SimpleProbe):
                 mouse_inputs[0]._.mi.dwFlags = message
                 return_value = SendInput(1, mouse_inputs, sizeof(ws.INPUT))
                 if return_value != 1:
-                    raise Exception(
+                    raise ValueError(
                         f"SendInput failed. Type: Mouse, right button: {right}."
                     )
 
@@ -273,7 +276,7 @@ class DetailedListProbe(SimpleProbe):
 
             return_value = SendInput(1, modifier_inputs, sizeof(ws.INPUT))
             if return_value != 1:
-                raise Exception(
+                raise ValueError(
                     "SendInput failed. Type: Keyboard, Keys: VK_CONTROL (up)."
                 )
             await asyncio.sleep(0.05)

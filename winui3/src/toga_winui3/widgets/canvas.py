@@ -1,6 +1,7 @@
 import logging
 import math
 from contextlib import contextmanager
+from itertools import pairwise
 from threading import Event
 
 from travertino.size import at_least
@@ -298,7 +299,7 @@ class Context:
             dash_remaining = pattern[dash_index]
             dash_on = True
 
-            for start, end in zip(points, points[1:], strict=False):
+            for start, end in pairwise(points):
                 x1, y1 = start
                 x2, y2 = end
                 length = math.hypot(x2 - x1, y2 - y1)

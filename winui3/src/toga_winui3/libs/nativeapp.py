@@ -57,7 +57,6 @@ class NativeApp(XamlApplication):
         try:
             Application.Start(lambda *_args: cls())
             if cls._current is not None:
-                cls._current.OnExited()
                 cls._current.Release()
                 cls._current = None
         finally:

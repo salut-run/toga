@@ -31,3 +31,13 @@ We foster a welcoming and respectful community as described in our [BeeWare Comm
 If you experience problems with Toga, [log them on GitHub](https://github.com/beeware/toga/issues).
 
 If you'd like to contribute to Toga development, our [contribution guide](https://toga.beeware.org/en/latest/how-to/contribute/) details how to set up a development environment, and other requirements we have as part of our contribution process.
+
+## Building the development wheels
+
+With Git, Python 3.11.4 or newer and uv installed, run the following command from the repository root. It builds matching Toga Core, Dummy and Travertino wheels and one WinUI wheel for each Windows architecture. Each WinUI wheel includes the WebView2 loader for its architecture.
+
+```console
+python winui3/build_wheels.py --revision HEAD --output dist
+```
+
+The version includes the first nine characters of the resolved commit. The builder uses the commit timestamp for archive entries and prints the SHA-256 digest of each wheel.

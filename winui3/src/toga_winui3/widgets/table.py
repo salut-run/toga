@@ -5,13 +5,22 @@ from .base import SourceListenerCompatibility
 
 
 class Table(SourceListenerCompatibility, MulticolumnListView, ListListener):
+    def _initialize_data_state(self):
+        super()._initialize_data_state()
+        self._row_objects = []
+
     def change_source(self, source):
         self.update_data()
 
     def update_data(self):
-        self._row_cache = [self._row_values(row) for row in self._data]
+        selected = {id(self._row_objects[i]) for i in self._selection_values()}
+        self._row_objects = list(self._data)
+        indices = [i for i, row in enumerate(self._row_objects) if id(row) in selected]
+        self._selection = (
+            indices if self.interface.multiple_select else next(iter(indices), None)
+        )
+        self._row_cache = [self._row_values(row) for row in self._row_objects]
         self._sync_native_rows()
-        self._coerce_selection()
         self.interface.refresh()
 
     def source_insert(self, *, index, item):
@@ -28,13 +37,6 @@ class Table(SourceListenerCompatibility, MulticolumnListView, ListListener):
 
     def _columns_changed(self):
         self.update_data()
-
-    def _coerce_selection(self):
-        row_count = len(self._data)
-        if self.interface.multiple_select:
-            self._selection = [row for row in self._selection if row < row_count]
-        elif self._selection is not None and self._selection >= row_count:
-            self._selection = None
 
     def select_row(self, row, add=False):
         if not len(self._data):
@@ -53,6 +55,7 @@ class Table(SourceListenerCompatibility, MulticolumnListView, ListListener):
         else:
             self._selection = row
 
+        self._apply_selection()
         self.interface.on_select()
 
     def select_first_row(self):
@@ -86,6 +89,7 @@ class Table(SourceListenerCompatibility, MulticolumnListView, ListListener):
         if self.interface.multiple_select:
             if add and self._selection:
                 self._selection.pop()
+                self._apply_selection()
                 self.interface.on_select()
                 return
             current = min(self._selection, default=1)

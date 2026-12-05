@@ -1,14 +1,16 @@
 # Windows
 
-![Toga Windows backend example](../images/winforms.png){ width="300px" }
+![Toga Demo running on Windows.](/images/toga-demo-winforms.png){ width="450" }
+
+/// caption
+
+///
 
 The Toga backend for Windows is [`toga-winforms`](https://github.com/beeware/toga/tree/main/winforms).
 
 ## Prerequisites { #windows-prerequisites }
 
-`toga-winforms` requires Python 3.10+, and Windows 10 or newer.
-
-Toga requires the use of either .NET Framework 4.x, or .NET Core 10.
+`toga-winforms` requires Windows 10 (Version 1703, build 15063) or newer, or Windows Server 2016 or newer, with either .NET Framework 4.x or .NET Core 10.
 
 If you're on an x86-64 machine, .NET Framework 4.x is installed by default on Windows 10 and 11. Toga will use .NET Core 10 if it is installed. If you explicitly *want* to use .NET Framework 4.x, set the `TOGA_WINFORMS_USE_NETFX` environment variable to "1".
 
@@ -39,3 +41,5 @@ Toga also contains an experimental `toga-winui3` backend based on [WinUI 3](http
 To use the experimental backend from a source checkout, install `travertino`, `toga-core`, and `toga-winui3` into the same environment, then set `TOGA_BACKEND=toga_winui3` when running the application. The backend currently requires Windows 10 version 1809 (build 17763) or later, Windows App Runtime 1.8, `win32more`, the Windows App SDK projection package, and the WinRT interop packages declared by `winui3/pyproject.toml`.
 
 The WinUI 3 backend currently exposes the full Toga widget entry-point surface and is exercised through the Toga Testbed, but remains experimental while packaging, Windows App SDK runtime requirements, and platform-specific limitations continue to be reviewed.
+
+Use Python 3.11 or later and install Windows App Runtime 2.3.1 for your architecture. WinUI uses the same platformdirs settings as WinForms, including redirected Windows user folders. Table and Tree report native mouse and keyboard selection through their Toga handlers. When an app has no File commands, the Window menu includes Close and Close All.

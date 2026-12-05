@@ -1,6 +1,6 @@
 from collections.abc import Sequence
 from copy import copy
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import cached_property
 from math import ceil
 
@@ -16,6 +16,7 @@ from rubicon.objc import (
     objc_id,
     objc_method,
     objc_property,
+    send_super,
 )
 from travertino.size import at_least
 
@@ -48,10 +49,10 @@ from toga_iOS.widgets.base import Widget
 class State:
     # Core graphics holds onto its own state, which works great, except we need to hold
     # onto these values in order to fill or stroke text.
-    fill_style: Color = Color.parse(BLACK)
+    fill_style: Color = field(default_factory=lambda: Color.parse(BLACK))
     line_dash: Sequence[float] = ()
     line_width: float = 1.0
-    stroke_style: Color = Color.parse(BLACK)
+    stroke_style: Color = field(default_factory=lambda: Color.parse(BLACK))
 
 
 class Context:
@@ -60,10 +61,6 @@ class Context:
         self.native = uikit.UIGraphicsGetCurrentContext()
         self.states = [State()]
         self.set_line_width(1.0)
-
-        # Backwards compatibility for Toga <= 0.5.3
-        self.in_fill = False
-        self.in_stroke = False
 
         # Store the original matrix so we can restore to it if needed.
         self.original_matrix = core_graphics.CGContextGetCTM(self.native)
@@ -343,6 +340,12 @@ class TogaCanvas(UIView):
         self.interface.root_state._draw(Context(self.impl))
 
     @objc_method
+    def layoutSubviews(self) -> None:
+        send_super(__class__, self, "layoutSubviews")
+        size = self.bounds.size
+        self.interface.on_resize(width=size.width, height=size.height)
+
+    @objc_method
     def touchesBegan_withEvent_(self, touches, event) -> None:
         position = touches.allObjects()[0].locationInView(self)
         self.interface.on_press(position.x, position.y)
@@ -366,10 +369,6 @@ class Canvas(Widget):
 
         # Add the layout constraints
         self.add_constraints()
-
-    def set_bounds(self, x, y, width, height):
-        super().set_bounds(x, y, width, height)
-        self.interface.on_resize(width=width, height=height)
 
     def redraw(self):
         self.native.setNeedsDisplay()

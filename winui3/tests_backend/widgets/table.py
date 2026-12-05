@@ -1,4 +1,4 @@
-from win32more.Microsoft.UI.Xaml.Controls import Grid
+from win32more.Microsoft.UI.Xaml.Controls import Grid, ListViewItem
 
 from .base import SimpleProbe
 
@@ -63,7 +63,13 @@ class TableProbe(SimpleProbe):
         self.impl.resize_column(index, width)
 
     async def select_row(self, row, add=False):
-        self.impl.select_row(row, add=add)
+        if self.widget.multiple_select:
+            item = self.impl.list_view.Items.GetAt(row).as_(ListViewItem)
+            if not add:
+                self.impl.list_view.SelectedItems.Clear()
+            item.IsSelected = not item.IsSelected if add else True
+        else:
+            self.impl.list_view.SelectedIndex = row
 
     async def activate_row(self, row):
         self.impl.activate_row(row)

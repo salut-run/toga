@@ -42,10 +42,6 @@ class Context:
         self.set_line_width(1.0)
         self.states = [State()]
 
-        # Backwards compatibility for Toga <= 0.5.3
-        self.in_fill = False
-        self.in_stroke = False
-
     # Context management
     @property
     def state(self):
@@ -463,7 +459,7 @@ class Canvas(Widget):
         widths = []
         for line in text.splitlines():
             layout.set_text(line)
-            ink, logical = layout.get_extents()
+            _ink, logical = layout.get_extents()
             widths.append(logical.width / Pango.SCALE)
 
         return (

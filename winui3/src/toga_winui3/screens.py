@@ -1,4 +1,5 @@
 from ctypes import byref
+from typing import ClassVar
 
 from travertino.size import at_least
 from win32more.Microsoft.UI.Interop import GetMonitorFromDisplayId
@@ -13,7 +14,7 @@ from .libs.screenshot import capture_screen
 
 
 class Screen:
-    _instances = {}
+    _instances: ClassVar[dict] = {}
 
     def __new__(cls, native):
         native_id = str(native.DisplayId.Value)

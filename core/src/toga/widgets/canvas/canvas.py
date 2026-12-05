@@ -1,14 +1,7 @@
 from __future__ import annotations
 
-import warnings
 from itertools import chain
-from typing import (
-    TYPE_CHECKING,
-    Any,
-    Literal,
-    Protocol,
-)
-from weakref import WeakSet
+from typing import TYPE_CHECKING, Any, Literal, Protocol
 
 import toga
 from toga.colors import BLACK, Color
@@ -32,10 +25,6 @@ from .state import BaseState, DrawingActionDispatch, State
 
 if TYPE_CHECKING:
     from toga.images import ColorT, ImageT
-
-# Make sure deprecation warnings are shown by default
-warnings.filterwarnings("default", category=DeprecationWarning)
-
 
 BLACK_COLOR = Color.parse(BLACK)
 
@@ -103,8 +92,6 @@ class drawing_context_property:
                     if (value := getattr(action, self.name)) is not None:
                         # This is a state we're currently in, and it sets the attribute.
                         return value
-                    else:  # no-cover-if-lt-py311
-                        pass
                 case self.ActionClass() if restores <= 0:
                     return getattr(action, self.name)
 
@@ -130,9 +117,6 @@ class drawing_context_property:
 class Canvas(Widget, DrawingActionDispatch):
     _MIN_WIDTH = 0
     _MIN_HEIGHT = 0
-
-    # 2026-02: Backwards compatibility for <= 0.5.3
-    _instances: WeakSet = WeakSet()
 
     def __init__(
         self,
@@ -164,9 +148,12 @@ class Canvas(Widget, DrawingActionDispatch):
         :param on_alt_release: Initial [`on_alt_release`][toga.Canvas.on_alt_release]
             handler.
         :param on_alt_drag: Initial [`on_alt_drag`][toga.Canvas.on_alt_drag] handler.
-        :param kwargs: Initial style properties.
+        :param kwargs: Initial [Pack](/reference/api/style/pack.md) style properties.
+            These override matching properties on the `style` argument.
         """
         self._root_state = State()
+        # The most recent size reported to the on_resize handler.
+        self._last_size = None
 
         super().__init__(id, style, **kwargs)
 
@@ -179,9 +166,6 @@ class Canvas(Widget, DrawingActionDispatch):
         self.on_alt_press = on_alt_press
         self.on_alt_release = on_alt_release
         self.on_alt_drag = on_alt_drag
-
-        # 2026-02: Backwards compatibility for <= 0.5.3
-        self._instances.add(self)
 
     def _create(self) -> Any:
         return self.factory.Canvas(interface=self)
@@ -200,7 +184,6 @@ class Canvas(Widget, DrawingActionDispatch):
 
     def focus(self) -> None:
         """No-op; Canvas cannot accept input focus."""
-        pass
 
     @property
     def root_state(self) -> State:
@@ -249,23 +232,6 @@ class Canvas(Widget, DrawingActionDispatch):
     assignable.
     """
 
-    ######################################################################
-    # 2026-02: Backwards compatibility for <= 0.5.3
-    ######################################################################
-
-    @property
-    def context(self) -> State:
-        warnings.warn(
-            "Canvas.context has been renamed to Canvas.root_state",
-            DeprecationWarning,
-            stacklevel=2,
-        )
-        return self._root_state
-
-    ######################################################################
-    # End backwards compatibility
-    ######################################################################
-
     @property
     def _action_target(self):
         """Return the currently active state."""
@@ -280,12 +246,26 @@ class Canvas(Widget, DrawingActionDispatch):
 
     @property
     def on_resize(self) -> OnResizeHandler:
-        """The handler to invoke when the canvas is resized."""
+        """The handler to invoke when the canvas is resized.
+
+        The handler is only invoked when the size of the canvas changes. It is not
+        invoked if the canvas is laid out again at the same size.
+        """
         return self._on_resize
 
     @on_resize.setter
     def on_resize(self, handler: OnResizeHandler) -> None:
-        self._on_resize = wrapped_handler(self, handler)
+        def idempotent_ints(widget, width, height):
+            """Wrap the handler so that it only fires if the size changes, and
+            the values are always rounded ints."""
+            size = (round(width), round(height))
+            if size != widget._last_size:
+                widget._last_size = size
+                return ((), {"width": size[0], "height": size[1]})
+            else:
+                return None
+
+        self._on_resize = wrapped_handler(self, handler, process_args=idempotent_ints)
 
     @property
     def on_press(self) -> OnTouchHandler:

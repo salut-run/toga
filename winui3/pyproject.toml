@@ -11,7 +11,7 @@ dynamic = ["version", "dependencies"]
 name = "toga-winui3"
 description = "A Windows backend for the Toga widget toolkit using the WinUI 3 API."
 readme = "README.md"
-requires-python = ">= 3.10"
+requires-python = ">= 3.11"
 license = "BSD-3-Clause"
 license-files = [
     "LICENSE",
@@ -37,7 +37,6 @@ classifiers = [
     "Intended Audience :: Developers",
     "Operating System :: Microsoft :: Windows",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
@@ -118,7 +117,9 @@ toga_winui3 = ["libs/WebView2/runtimes/*/native/WebView2Loader.dll"]
 [tool.setuptools_dynamic_dependencies]
 dependencies = [
     "fonttools >= 4.42.1, < 5.0.0",
+    "platformdirs >= 4.1",
     "toga-core == {version}",
+    "win32more-Microsoft.WindowsAppSDK == 0.8.2.3.1",
     "win32more == 0.8.1",
 ]
 

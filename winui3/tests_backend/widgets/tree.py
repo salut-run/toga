@@ -1,6 +1,6 @@
 import asyncio
 
-from win32more.Microsoft.UI.Xaml.Controls import Grid
+from win32more.Microsoft.UI.Xaml.Controls import Grid, ListViewItem
 
 from .base import SimpleProbe
 
@@ -12,8 +12,8 @@ class TreeProbe(SimpleProbe):
     supports_keyboard_shortcuts = True
     supports_keyboard_boundary_shortcuts = False
     supports_widgets = True
-    selection_cleared_on_insert_delete = True
-    collapse_on_insert_delete = True
+    selection_cleared_on_insert_delete = False
+    collapse_on_insert_delete = False
     column_proportion_tolerance = 30
 
     @property
@@ -73,7 +73,14 @@ class TreeProbe(SimpleProbe):
         self.impl.resize_column(index, width)
 
     async def select_row(self, row_path, add=False):
-        self.impl.select_path(row_path, add=add)
+        row = self.impl._visible_states.index(self.impl.state_for_path(row_path))
+        if self.widget.multiple_select:
+            item = self.impl.list_view.Items.GetAt(row).as_(ListViewItem)
+            if not add:
+                self.impl.list_view.SelectedItems.Clear()
+            item.IsSelected = not item.IsSelected if add else True
+        else:
+            self.impl.list_view.SelectedIndex = row
 
     async def activate_row(self, row_path):
         self.impl.activate_path(row_path)

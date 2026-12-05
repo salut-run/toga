@@ -72,11 +72,13 @@ class Tree(SourceListenerCompatibility, MulticolumnListView, TreeListener):
         self.update_data()
 
     def update_data(self):
+        expanded = {state.node for state in self._all_states() if state.expanded}
         self._state_roots = [
             TreeStateNode(self._data[index]) for index in range(len(self._data))
         ]
         self._state_by_node = {}
         for state in self._all_states():
+            state.expanded = state.node in expanded
             self._state_by_node[state.node] = state
             state.values = self._row_values(state.node)
 
@@ -85,7 +87,6 @@ class Tree(SourceListenerCompatibility, MulticolumnListView, TreeListener):
         self.interface.refresh()
 
     def source_insert(self, *, index, item, parent=None):
-        self._clear_selection()
         self.update_data()
 
     def source_change(self, *, item):
@@ -100,7 +101,6 @@ class Tree(SourceListenerCompatibility, MulticolumnListView, TreeListener):
             self.interface.refresh()
 
     def source_remove(self, *, index, item, parent=None):
-        self._clear_selection()
         self.update_data()
 
     def source_clear(self):
@@ -122,6 +122,13 @@ class Tree(SourceListenerCompatibility, MulticolumnListView, TreeListener):
     @property
     def _row_count(self):
         return len(self._visible_states)
+
+    def _row_selection_key(self, index):
+        return self._visible_states[index].node
+
+    def _native_focus_changed(self):
+        selected = self._selection_values()
+        self._focused_node = selected[-1] if selected else None
 
     def _native_rows(self):
         return self._visible_states
@@ -222,6 +229,16 @@ class Tree(SourceListenerCompatibility, MulticolumnListView, TreeListener):
         if node not in self._state_by_node:
             return
 
+        state = self._state_by_node[node].parent
+        reveal = False
+        while state is not None:
+            if not state.expanded:
+                state.expanded = True
+                reveal = True
+            state = state.parent
+        if reveal:
+            self._refresh_visible_rows()
+
         if self.interface.multiple_select:
             if add:
                 if node in self._selection:
@@ -235,10 +252,12 @@ class Tree(SourceListenerCompatibility, MulticolumnListView, TreeListener):
             self._selection = node
 
         self._focused_node = node
+        self._apply_selection()
         self.interface.on_select()
 
     def clear_selection(self):
         self._clear_selection()
+        self._apply_selection()
         self.interface.on_select()
 
     def select_path(self, path, add=False):

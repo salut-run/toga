@@ -1,6 +1,8 @@
+from contextlib import contextmanager
 from dataclasses import dataclass
 
 from travertino.size import at_least
+from win32more.Microsoft.UI.Xaml import FrameworkElement
 from win32more.Microsoft.UI.Xaml.Controls import (
     Grid,
     Image as NativeImage,
@@ -12,6 +14,8 @@ from win32more.Microsoft.UI.Xaml.Controls import (
     TextBlock,
 )
 from win32more.Microsoft.UI.Xaml.Media import Stretch
+
+from toga.handlers import WeakrefCallable
 
 from ..libs.misc import row_definition_auto, row_definition_star
 from .base import Widget
@@ -53,6 +57,10 @@ class MulticolumnListView(Widget):
         ]
         self._manual_column_widths = False
         self._selection = [] if self.interface.multiple_select else None
+        self._syncing_selection = False
+        self.list_view.SelectionChanged += WeakrefCallable(
+            self._native_selection_changed
+        )
         self._scroll_row = 0
         self._width = 0
         self._last_layout_width = 0
@@ -71,10 +79,10 @@ class MulticolumnListView(Widget):
         return self.interface.data
 
     def get_enabled(self):
-        return True
+        return bool(self.list_view.IsEnabled)
 
     def set_enabled(self, value):
-        pass
+        self.list_view.IsEnabled = value
 
     @property
     def _focus_target(self):
@@ -102,6 +110,63 @@ class MulticolumnListView(Widget):
             return list(self._selection)
         return self._selection
 
+    def _row_selection_key(self, index):
+        return index
+
+    def _selection_values(self):
+        if self.interface.multiple_select:
+            return self._selection
+        return [] if self._selection is None else [self._selection]
+
+    @contextmanager
+    def _updating_selection(self):
+        previous = self._syncing_selection
+        self._syncing_selection = True
+        try:
+            yield
+        finally:
+            self._syncing_selection = previous
+
+    def _native_selection_changed(self, sender, args):
+        if self._syncing_selection:
+            return
+
+        if self.interface.multiple_select:
+            selection = [
+                self._row_selection_key(index)
+                for index in range(self._row_count)
+                if self.list_view.Items.GetAt(index).as_(ListViewItem).IsSelected
+            ]
+        else:
+            index = self.list_view.SelectedIndex
+            index = int(getattr(index, "value", index))
+            selection = None if index < 0 else self._row_selection_key(index)
+        if selection != self._selection:
+            self._selection = selection
+            self._native_focus_changed()
+            self.interface.on_select()
+
+    def _native_focus_changed(self):
+        pass
+
+    def _apply_selection(self):
+        selected = set(self._selection_values())
+        with self._updating_selection():
+            if self.interface.multiple_select:
+                for index in range(self._row_count):
+                    item = self.list_view.Items.GetAt(index).as_(ListViewItem)
+                    item.IsSelected = self._row_selection_key(index) in selected
+            else:
+                index = next(
+                    (
+                        i
+                        for i in range(self._row_count)
+                        if self._row_selection_key(i) in selected
+                    ),
+                    -1,
+                )
+                self.list_view.SelectedIndex = index
+
     def scroll_to_row(self, index):
         self._scroll_row = max(0, min(index, max(self._row_count - 1, 0)))
         if len(self.list_view.Items):
@@ -113,8 +178,9 @@ class MulticolumnListView(Widget):
 
     def set_bounds(self, x, y, width, height):
         super().set_bounds(x, y, width, height)
-        self._width = width
-        self._resize_columns()
+        if self._width != width:
+            self._width = width
+            self._resize_columns()
 
     def _default_column_width(self):
         if self._column_widths:
@@ -127,7 +193,11 @@ class MulticolumnListView(Widget):
             return
 
         if self._manual_column_widths:
-            if self._width and self._last_layout_width != self._width:
+            if (
+                self._width
+                and self._last_layout_width
+                and self._last_layout_width != self._width
+            ):
                 scale = self._width / self._last_layout_width
                 self._column_widths = [width * scale for width in self._column_widths]
                 self._last_layout_width = self._width
@@ -137,14 +207,22 @@ class MulticolumnListView(Widget):
             self._last_layout_width = self._width
 
         self._update_header()
-        self._sync_native_rows()
+        self._resize_native_cells()
 
     def resize_column(self, index, width):
         self._manual_column_widths = True
         self._last_layout_width = self._width
         self._column_widths[index] = width
         self._update_header()
-        self._sync_native_rows()
+        self._resize_native_cells()
+
+    def _resize_native_cells(self):
+        for index in range(len(self._row_cache)):
+            item = self.list_view.Items.GetAt(index).as_(ListViewItem)
+            children = item.Content.as_(StackPanel).Children
+            for column, width in enumerate(self._column_widths):
+                child = children.GetAt(column).as_(FrameworkElement)
+                child.Width = width
 
     def _update_header(self):
         self.header.Children.Clear()
@@ -262,9 +340,11 @@ class MulticolumnListView(Widget):
     def _sync_native_rows(self):
         rows = list(self._native_rows())
         self._row_cache = [self._values_for_native_row(row) for row in rows]
-        self.list_view.Items.Clear()
-        for row in rows:
-            self.list_view.Items.Append(self._native_row(row))
+        with self._updating_selection():
+            self.list_view.Items.Clear()
+            for row in rows:
+                self.list_view.Items.Append(self._native_row(row))
+            self._apply_selection()
 
     def rehint(self):
         self.interface.intrinsic.width = at_least(self.interface._MIN_WIDTH)

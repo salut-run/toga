@@ -41,3 +41,5 @@ Toga also contains an experimental `toga-winui3` backend based on [WinUI 3](http
 To use the experimental backend from a source checkout, install `travertino`, `toga-core`, and `toga-winui3` into the same environment, then set `TOGA_BACKEND=toga_winui3` when running the application. The backend currently requires Windows 10 version 1809 (build 17763) or later, Windows App Runtime 1.8, `win32more`, the Windows App SDK projection package, and the WinRT interop packages declared by `winui3/pyproject.toml`.
 
 The WinUI 3 backend currently exposes the full Toga widget entry-point surface and is exercised through the Toga Testbed, but remains experimental while packaging, Windows App SDK runtime requirements, and platform-specific limitations continue to be reviewed.
+
+Use Python 3.11 or later and install Windows App Runtime 2.3.1 for your architecture. WinUI uses the same platformdirs settings as WinForms, including redirected Windows user folders. Table and Tree report native mouse and keyboard selection through their Toga handlers.

@@ -489,9 +489,10 @@ class Window:
             # Presentation is currently modeled as a maximized overlapped window with
             # Toga app chrome hidden.
             return WindowState.PRESENTATION
-        elif self._in_fullscreen_mode:
-            return WindowState.FULLSCREEN
-        elif presenter.Kind == AppWindowPresenterKind.FullScreen:
+        elif (
+            self._in_fullscreen_mode
+            or presenter.Kind == AppWindowPresenterKind.FullScreen
+        ):
             return WindowState.FULLSCREEN
         else:
             # Assume presenter.Kind == AppWindowPresenterKind.Overlapped, since the
@@ -526,8 +527,8 @@ class Window:
         show_on_restore = (
             current_state == WindowState.MINIMIZED and state == WindowState.NORMAL
         )
-        resize_expected = (current_state != state) and not (
-            {current_state, state} == {WindowState.NORMAL, WindowState.MINIMIZED}
+        resize_expected = (current_state != state) and (
+            {current_state, state} != {WindowState.NORMAL, WindowState.MINIMIZED}
         )
 
         if current_state in {WindowState.FULLSCREEN, WindowState.PRESENTATION}:
@@ -644,28 +645,36 @@ class MainWindow(Window):
 
     def create_menus(self):
         requested_window_size = self._requested_window_size
-        self.menu_native = MenuBar()
-        self.menu_native.HorizontalAlignment = HorizontalAlignment.Left
-        self.menu_native.VerticalAlignment = VerticalAlignment.Top
-        Grid.SetRow(self.menu_native, 0)
-        Grid.SetColumn(self.menu_native, 0)
+        if hasattr(self, "menu_native"):
+            for command, item in self._menu_command_items:
+                command.native.remove(item)
+            self.menu_native.Items.Clear()
+        else:
+            self.menu_native = MenuBar()
+            self.menu_native.HorizontalAlignment = HorizontalAlignment.Left
+            self.menu_native.VerticalAlignment = VerticalAlignment.Top
+            Grid.SetRow(self.menu_native, 0)
+            Grid.SetColumn(self.menu_native, 0)
+            self.content_native.Children.Append(self.menu_native)
+        self._menu_command_items = []
         self.window_menu_actions = []
 
         group_cache = {None: self.menu_native}
 
-        submenu = None
         for cmd in self.interface.app.commands:
+            if Group.WINDOW not in group_cache and Group.WINDOW < cmd.group:
+                self._submenu(Group.WINDOW, group_cache)
             submenu = self._submenu(cmd.group, group_cache)
             if isinstance(cmd, Separator):
                 item = MenuFlyoutSeparator()
             else:
                 item = cmd._impl.create_menu_item(MenuFlyoutItem)
+                self._menu_command_items.append((cmd._impl, item))
 
             submenu.Items.Append(item)
 
         self._create_window_management_menus(group_cache)
 
-        self.content_native.Children.Append(self.menu_native)
         if requested_window_size:
             self.set_size(requested_window_size)
 
@@ -677,22 +686,23 @@ class MainWindow(Window):
         self.window_menu_actions.append((item, action))
 
     def _create_window_management_menus(self, group_cache):
-        file_menu = self._submenu(Group.FILE, group_cache)
-        file_menu.Items.Append(MenuFlyoutSeparator())
+        window_menu = self._submenu(Group.WINDOW, group_cache)
+        close_menu = group_cache.get(Group.FILE, window_menu)
+        if close_menu.Items.Size:
+            close_menu.Items.Append(MenuFlyoutSeparator())
         self._add_window_menu_item(
-            file_menu,
+            close_menu,
             "Close",
             self.close_current_window,
             self.native_event_close_current_window,
         )
         self._add_window_menu_item(
-            file_menu,
+            close_menu,
             "Close All",
             self.close_all_windows,
             self.native_event_close_all_windows,
         )
 
-        window_menu = self._submenu(Group.WINDOW, group_cache)
         self._add_window_menu_item(
             window_menu,
             "Minimize",

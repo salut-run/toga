@@ -93,8 +93,13 @@ class App:
 
     def exit(self):  # pragma: no cover
         self._is_exiting = True
-        if self.native_instance is not None:
-            self.native_instance.Exit()
+
+    def finish_exit(self):
+        for status_icon in list(self.interface.status_icons):
+            status_icon._impl.remove()
+        for window in list(self.interface.windows):
+            window._impl.close()
+        self.native_instance.Exit()
 
     def main_loop(self):
         self.create()

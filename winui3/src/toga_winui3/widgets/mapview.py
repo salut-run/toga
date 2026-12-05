@@ -1,6 +1,7 @@
 import asyncio
 import html
 import json
+import logging
 
 from travertino.size import at_least
 
@@ -223,7 +224,7 @@ class MapView(WebView2Widget):
             try:
                 await self.native.ExecuteScriptAsync(javascript)
             except Exception:  # pragma: nocover
-                pass
+                logging.getLogger(__name__).debug("Map script failed", exc_info=True)
 
         asyncio.create_task(execute())
 

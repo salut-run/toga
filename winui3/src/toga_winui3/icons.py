@@ -19,7 +19,7 @@ BitmapPtr = POINTER(GpBitmap)
 
 
 class Icon:
-    EXTENSIONS = [".png", ".bmp", ".ico"]
+    EXTENSIONS = (".png", ".bmp", ".ico")
     SIZES = None
 
     def __init__(self, interface, path):

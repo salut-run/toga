@@ -100,11 +100,7 @@ class TwoThreadIocpProactor(asyncio.IocpProactor):
             # Exit the application. Call here to avoid dispatcher calls after
             # app.native is exited.
 
-            def exit_native():  # pragma: no cover
-                app._exiting()
-                app.native.Exit(app.native_instance)
-
-            task_enqueuer(exit_native)  # pragma: no cover
+            task_enqueuer(app.finish_exit)  # pragma: no cover
 
     ####################################################################################
     # Methods that run in the main application thread.

@@ -112,7 +112,7 @@ Window = "toga_winui3.window:Window"
 root = ".."
 
 [tool.setuptools.package-data]
-toga_winui3 = ["libs/WebView2/runtimes/*/native/WebView2Loader.dll"]
+toga_winui3 = ["libs/WebView2/runtimes/*/native/WebView2Loader.dll", "resources/*.png"]
 
 [tool.setuptools_dynamic_dependencies]
 dependencies = [

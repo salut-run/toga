@@ -42,4 +42,4 @@ To use the experimental backend from a source checkout, install `travertino`, `t
 
 The WinUI 3 backend currently exposes the full Toga widget entry-point surface and is exercised through the Toga Testbed, but remains experimental while packaging, Windows App SDK runtime requirements, and platform-specific limitations continue to be reviewed.
 
-Use Python 3.11 or later and install Windows App Runtime 2.3.1 for your architecture. WinUI uses the same platformdirs settings as WinForms, including redirected Windows user folders. Table and Tree report native mouse and keyboard selection through their Toga handlers.
+Use Python 3.11 or later and install Windows App Runtime 2.3.1 for your architecture. WinUI uses the same platformdirs settings as WinForms, including redirected Windows user folders. Table and Tree report native mouse and keyboard selection through their Toga handlers. When an app has no File commands, the Window menu includes Close and Close All.

@@ -43,9 +43,7 @@ def row_definition_star(value: int = 1):
 
 def is_based_on_recursive(cls, ancestor):
     for parent in cls.__bases__:
-        if parent == ancestor:
-            return True
-        elif is_based_on_recursive(parent, ancestor):
+        if parent == ancestor or is_based_on_recursive(parent, ancestor):
             return True
 
     return False

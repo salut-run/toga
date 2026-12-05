@@ -797,7 +797,7 @@ else:
             "Intrinsic widget tree has been attached"
         )
 
-        assert_size(second_window, initial_size)
+        assert_size_equal(second_window, initial_size)
 
         host.remove(page)
         host.add(page)
@@ -805,7 +805,7 @@ else:
             "Intrinsic widget tree has been reattached"
         )
 
-        assert_size(second_window, initial_size)
+        assert_size_equal(second_window, initial_size)
 
     # FULLSCREEN->MAXIMIZED known to be flaky on x86_64 - see #3897
     @pytest.mark.flaky(retries=5, delay=1)

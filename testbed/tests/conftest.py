@@ -4,7 +4,7 @@ import inspect
 from dataclasses import dataclass
 from importlib import import_module
 
-from _pytest.python_api import ApproxScalar
+from _pytest.approx import ApproxScalar
 from pytest import fixture, register_assert_rewrite, skip, xfail
 
 import toga
@@ -120,6 +120,23 @@ async def app_probe(app):
     app.cmd_action.reset_mock()
 
 
+def pytest_unconfigure(config):
+    """Final GC for the app after tests.  This is required explicitly
+    as an async because the pytest_unconfigure hook from the built-in
+    unraisable exception plugin calls gc.collect() on the test thread
+    synchronously, which we want to avoid."""
+
+    async def final_gc():
+        # Force a GC pass on the main thread. This isn't perfect, but it helps
+        # minimize garbage collection on the test thread.
+        gc.collect()
+        gc.collect()
+        gc.collect()
+
+    loop = toga.App.app._impl.loop
+    asyncio.run_coroutine_threadsafe(final_gc(), loop).result()
+
+
 @fixture(scope="session")
 def main_window(app):
     return app.main_window
@@ -199,7 +216,24 @@ class ProxyEventLoop(asyncio.AbstractEventLoop):
             coro = future.coro
         else:
             raise TypeError(f"Future type {type(future)} is not currently supported")
-        return asyncio.run_coroutine_threadsafe(coro, toga.App.app._impl.loop).result()
+
+        # A backend may need to establish a context on the app's event loop
+        # before test code runs. If the probe defines a `test_context`
+        # classmethod, the test is run in that context.
+        backend_module = import_module("tests_backend.app")
+        try:
+            test_context = backend_module.AppProbe.test_context
+
+            async def coro_in_context():
+                with test_context():
+                    return await coro
+
+            test_coro = coro_in_context()
+        except AttributeError:
+            test_coro = coro
+
+        loop = toga.App.app._impl.loop
+        return asyncio.run_coroutine_threadsafe(test_coro, loop).result()
 
     async def shutdown_asyncgens(self):
         # The proxy event loop doesn't need to shut anything down; the
@@ -238,6 +272,9 @@ class ProxyTask:
 # pytest.approx doesn't support <= / >=
 # See https://github.com/pytest-dev/pytest/issues/2003
 class approx(ApproxScalar):
+    def __init__(self, expected, rel=None, abs=None, nan_ok: bool = False) -> None:
+        super().__init__(expected, rel=rel, abs=abs, nan_ok=nan_ok)
+
     def __ge__(self, other):
         return self.expected > other or self == other
 

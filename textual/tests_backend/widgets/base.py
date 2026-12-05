@@ -7,6 +7,7 @@ from ..probe import BaseProbe
 class SimpleProbe(BaseProbe):
     invalid_size_while_hidden = False
     supports_tab_index = False
+    allows_readonly_focus = False
     supports_text_width_change = True
 
     def __init__(self, widget):
@@ -100,6 +101,11 @@ class SimpleProbe(BaseProbe):
             widget = widget.parent
 
         return False
+
+    async def ensure_focus(self, message=None):
+        self.widget.focus()
+        await self.redraw("Widget has been given focus" if message is None else message)
+        assert self.has_focus
 
     @property
     def has_focus(self):

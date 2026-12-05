@@ -25,6 +25,7 @@ from .properties import (  # noqa: F401
     test_placeholder_color,
     test_placeholder_focus,
     test_readonly,
+    test_readonly_focus,
     test_text_align,
 )
 
@@ -47,6 +48,12 @@ def verify_font_sizes():
 
 @pytest.fixture
 def verify_focus_handlers():
+    return True
+
+
+@pytest.fixture
+def verify_focus_align():
+    """Whether to test text alignment when the widget has focus"""
     return True
 
 
